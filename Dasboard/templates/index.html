@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RupiahVision | Sistem Klasifikasi Kondisi Uang</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand-box">
+                <div class="brand-logo">RV</div>
+                <div>
+                    <h1 class="brand-title">RupiahVision</h1>
+                    <p class="brand-sub">Klasifikasi Kondisi Uang</p>
+                </div>
+            </div>
+
+            <div class="nav-label">MENU UTAMA</div>
+            <nav class="nav-menu">
+                <button class="nav-btn active" data-target="dashboard">Dashboard Analitik</button>
+                <button class="nav-btn" data-target="deteksi">Deteksi Kondisi Uang</button>
+                <button class="nav-btn" data-target="riwayat">Riwayat Analisis</button>
+                <button class="nav-btn" data-target="model">Spesifikasi Model</button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-stat">
+                    <span>Total Sampel Sesi</span>
+                    <strong id="sidebarTotalCount">0 Lembar</strong>
+                </div>
+                <p class="sidebar-note">Arsitektur: MobileNetV2</p>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="search-box">
+                    <input type="text" id="globalSearch" placeholder="Cari riwayat berkas atau kategori kondisi...">
+                </div>
+                <div class="topbar-badge">Sistem Aktif</div>
+            </header>
+
+            <!-- HALAMAN 1: DASHBOARD -->
+            <section id="page-dashboard" class="page-section active">
+                <div class="hero-grid">
+                    <!-- Kartu Ringkasan Utama (Gaya My Wallet pada referensi) -->
+                    <div class="glass-card wallet-highlight">
+                        <div class="card-header-row">
+                            <span class="card-title">Ringkasan Klasifikasi</span>
+                            <span class="pill-tag">Sesi Aktif</span>
+                        </div>
+                        <p class="card-desc">Total lembaran mata uang Rupiah yang telah dipindai dan diklasifikasikan.</p>
+                        <div class="gradient-showcase">
+                            <span class="showcase-label">TOTAL SAMPEL TERANALISIS</span>
+                            <div class="showcase-value" id="dashTotalBig">0</div>
+                            <span class="showcase-sub">Rata-rata Keyakinan: <b id="dashAvgConf">0%</b></span>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Aktivitas (Gaya Data Activity pada referensi) -->
+                    <div class="glass-card activity-card">
+                        <div class="card-header-row">
+                            <div>
+                                <span class="card-title">Distribusi Kondisi Fisik</span>
+                                <p class="card-desc">Perbandingan jumlah deteksi berdasarkan kategori kelayakan</p>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="dashboardChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Kartu Kategori (Gaya 3 kartu pastel bawah pada referensi) -->
+                <div class="category-grid">
+                    <div class="pastel-card card-blue">
+                        <div class="pastel-header">
+                            <span class="badge-pill pill-blue">KATEGORI 01</span>
+                            <span class="pastel-count" id="countBaru">0</span>
+                        </div>
+                        <h3>Uang Baru</h3>
+                        <p>Permukaan kertas kaku, warna tajam, tanpa lipatan tajam atau noda.</p>
+                    </div>
+
+                    <div class="pastel-card card-peach">
+                        <div class="pastel-header">
+                            <span class="badge-pill pill-peach">KATEGORI 02</span>
+                            <span class="pastel-count" id="countSedikit">0</span>
+                        </div>
+                        <h3>Sedikit Lusuh</h3>
+                        <p>Terdapat bekas lipatan ringan, tekstur mulai lemas namun masih utuh.</p>
+                    </div>
+
+                    <div class="pastel-card card-pink">
+                        <div class="pastel-header">
+                            <span class="badge-pill pill-pink">KATEGORI 03</span>
+                            <span class="pastel-count" id="countLusuh">0</span>
+                        </div>
+                        <h3>Lusuh</h3>
+                        <p>Banyak kerutan, warna memudar, permukaan kusam, atau pemakaian berat.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 2: DETEKSI UANG -->
+            <section id="page-deteksi" class="page-section">
+                <div class="detect-grid">
+                    <div class="glass-card">
+                        <span class="card-title">Input Citra Uang Rupiah</span>
+                        <p class="card-desc">Unggah berkas gambar (JPG/PNG) untuk dianalisis oleh model MobileNetV2.</p>
+
+                        <div class="upload-area" id="dropZone">
+                            <input type="file" id="imageInput" accept="image/png, image/jpeg, image/jpg" hidden>
+                            <p class="upload-title">Klik untuk memilih gambar atau seret berkas ke area ini</p>
+                            <span class="upload-sub">Mendukung format JPG, JPEG, dan PNG</span>
+                        </div>
+
+                        <div id="previewWrapper" class="preview-wrapper hidden">
+                            <img id="imagePreview" src="" alt="Pratinjau Uang">
+                            <div class="file-meta">
+                                <span id="metaFilename">-</span>
+                                <span id="metaResolution">-</span>
+                            </div>
+                        </div>
+
+                        <button id="analyzeBtn" class="primary-btn" disabled>Jalankan Klasifikasi</button>
+                    </div>
+
+                    <div class="glass-card">
+                        <span class="card-title">Hasil Analisis Model</span>
+                        <p class="card-desc">Distribusi probabilitas dan kategori prediksi utama.</p>
+
+                        <div id="resultEmpty" class="empty-state">
+                            Belum ada citra yang dianalisis. Silakan unggah gambar pada panel di samping.
+                        </div>
+
+                        <div id="resultContent" class="result-content hidden">
+                            <div class="result-highlight">
+                                <span class="result-tag">HASIL KLASIFIKASI UTAMA</span>
+                                <h2 id="resLabel">-</h2>
+                                <p>Tingkat Keyakinan Model: <strong id="resConfidence">0%</strong></p>
+                            </div>
+
+                            <div class="prob-chart-box">
+                                <canvas id="probChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 3: RIWAYAT DETEKSI -->
+            <section id="page-riwayat" class="page-section">
+                <div class="glass-card">
+                    <div class="card-header-row">
+                        <div>
+                            <span class="card-title">Riwayat Klasifikasi Sesi</span>
+                            <p class="card-desc">Daftar seluruh gambar uang Rupiah yang telah diuji.</p>
+                        </div>
+                        <div class="action-group">
+                            <button id="exportCsvBtn" class="secondary-btn">Unduh CSV</button>
+                            <button id="clearHistoryBtn" class="danger-btn">Hapus Riwayat</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Waktu</th>
+                                    <th>Nama Berkas</th>
+                                    <th>Kategori Kondisi</th>
+                                    <th>Tingkat Keyakinan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <tr>
+                                    <td colspan="4" class="empty-cell">Belum terdapat data riwayat analisis.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HALAMAN 4: INFORMASI MODEL -->
+            <section id="page-model" class="page-section">
+                <div class="glass-card">
+                    <span class="card-title">Spesifikasi Teknis Arsitektur</span>
+                    <p class="card-desc">Detail model Deep Learning yang digunakan pada sistem RupiahVision.</p>
+
+                    <div class="spec-grid">
+                        <div class="spec-item">
+                            <span>Arsitektur Dasar</span>
+                            <strong>MobileNetV2</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span>Dimensi Masukan</span>
+                            <strong>224 x 224 Piksel</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span>Jumlah Kelas Output</span>
+                            <strong>{{ categories|length }} Kategori</strong>
+                        </div>
+                    </div>
+
+                    <div class="workflow-box">
+                        <h4>Tahapan Pemrosesan Citra</h4>
+                        <ol>
+                            <li>Konversi ruang warna citra masukan menjadi format standar RGB.</li>
+                            <li>Penyesuaian dimensi gambar menjadi 224 x 224 piksel.</li>
+                            <li>Normalisasi nilai piksel menggunakan fungsi preprocessing MobileNetV2.</li>
+                            <li>Ekstraksi fitur tekstur dan warna melalui lapisan konvolusi untuk menghasilkan probabilitas kelas.</li>
+                        </ol>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
